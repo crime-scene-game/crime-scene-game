@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>크라임씬 - AI 용의자 질문 게임</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #1e40af;
+      --surface-1: #f8f7f4;
+      --surface-2: #ffffff;
+      --text-primary: #1f2937;
+      --text-secondary: #6b7280;
+      --border-color: #e5e7eb;
+      --accent: #dc2626;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--surface-1);
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Session Selection Screen */
+    .session-selection-screen {
+      display: none;
+    }
+
+    .session-selection-screen.active {
+      display: block;
+    }
+
+    .session-container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 40px;
+      border: 1px solid var(--border-color);
+    }
+
+    .session-container h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .session-container p {
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+    }
+
+    .session-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .session-card {
+      background: var(--surface-1);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 25px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .session-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+      transform: translateY(-5px);
+      background: #f0f9ff;
+    }
+
+    .session-card h4 {
+      font-size: 18px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .session-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Suspect Selection Screen */
+    .suspect-selection-screen {
+      display: none;
+    }
+
+    .suspect-selection-screen.active {
+      display: block;
+    }
+
+    .selection-container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: var(--surface-2);
+      border-radius: 12px;
+      padding: 40px;
+      border: 1px solid var(--border-color);
+    }
+
+    .selection-container h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .selection-container p {
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+    }
+
+    .suspect-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .suspect-selection-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 25px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .suspect-selection-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+      transform: translateY(-5px);
+    }
+
+    .suspect-selection-card h3 {
+      font-size: 20px;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .suspect-selection-card p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 15px;
+    }
+
+    .suspect-selection-card button {
+      width: 100%;
+      padding: 10px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .suspect-selection-card button:hover {
+      background: var(--primary-dark);
+    }
+
+    .suspect-selection-card button:active {
+      transform: scale(0.98);
+    }
+
+    .setup-container h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .setup-container p {
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+    }
+
+    .form-group textarea {
+      min-height: 80px;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .suspects-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .suspect-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .suspect-card:hover {
+      border-color: var(--primary);
+      background: #f0f9ff;
+    }
+
+    .suspect-card.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .suspect-card input[type="hidden"] {
+      display: none;
+    }
+
+    .suspect-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .suspect-card input[type="text"] {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .suspect-card textarea {
+      width: 100%;
+      font-size: 12px;
+      min-height: 60px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-1);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: #f3f4f6;
+    }
+
+    /* Game Screen */
+    .game-screen {
+      display: none;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-screen.active {
+      display: flex;
+    }
+
+    .game-header {
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-color);
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .game-header h2 {
+      font-size: 20px;
+    }
+
+    .game-header p {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .btn-back {
+      background: var(--surface-1);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+
+    .game-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 800px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .message {
+      display: flex;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .message.ai {
+      justify-content: flex-start;
+    }
+
+    .message-bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .message.user .message-bubble {
+      background: var(--primary);
+      color: white;
+    }
+
+    .message.ai .message-bubble {
+      background: var(--surface-1);
+      border: 1px solid var(--border-color);
+    }
+
+    .input-area {
+      padding: 20px;
+      border-top: 1px solid var(--border-color);
+      background: var(--surface-2);
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-area input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .input-area input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .input-area button {
+      padding: 10px 20px;
+      background: var(--primary);
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .input-area button:hover {
+      background: var(--primary-dark);
+    }
+
+    .loading {
+      color: var(--text-secondary);
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    .suspect-info-box {
+      background: #eff6ff;
+      border-left: 3px solid var(--primary);
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .suspect-info-box strong {
+      color: var(--primary);
+    }
+
+    @media (max-width: 768px) {
+      .suspects-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .suspect-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .message-bubble {
+        max-width: 90%;
+      }
+
+      .setup-container {
+        padding: 20px;
+      }
+
+      .selection-container {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Session Selection Screen -->
+  <div class="session-selection-screen active">
+    <div class="container">
+      <div class="session-container">
+        <h1>🔍 크라임씬</h1>
+        <p>성전 헌금 도난 사건을 해결하세요</p>
+
+        <div class="form-group">
+          <label>Claude API 키</label>
+          <input type="password" id="apiKey" placeholder="sk-..." required>
+          <small style="color: var(--text-secondary); font-size: 12px; margin-top: 5px; display: block;">
+            <a href="https://console.anthropic.com" target="_blank" style="color: var(--primary);">console.anthropic.com</a>에서 발급받으세요
+          </small>
+        </div>
+
+        <h3 style="margin-top: 30px; margin-bottom: 20px; font-size: 16px;">심문 단계 선택</h3>
+
+        <div class="session-grid">
+          <div class="session-card" onclick="selectSession('first')">
+            <h4>1차 심문</h4>
+            <p>용의자들을 처음 만나는 초기 심문</p>
+          </div>
+          <div class="session-card" onclick="selectSession('second')">
+            <h4>2차 심문</h4>
+            <p>증거가 나온 후 재심문</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suspect Selection Screen -->
+  <div class="suspect-selection-screen">
+    <div class="container">
+      <div class="selection-container">
+        <h1>🔍 크라임씬</h1>
+        <p>심문할 용의자를 선택하세요</p>
+
+        <div class="suspect-grid" id="suspectSelectionGrid">
+          <!-- 용의자 카드가 여기에 생성됨 -->
+        </div>
+
+        <button class="btn-secondary" onclick="backToSetup()" style="margin-top: 20px;">← 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div class="game-screen">
+    <div class="game-header">
+      <div>
+        <h2 id="gameSuspectName">용의자</h2>
+        <p id="gameSuspectRole">역할</p>
+        <p id="gameSession" style="font-size: 12px; color: #3b82f6; margin-top: 5px;"></p>
+      </div>
+      <button class="btn-back" onclick="backFromGame()">← 용의자 선택</button>
+    </div>
+
+    <div class="game-content">
+      <div class="chat-area" id="chatArea">
+        <div class="suspect-info-box" id="suspectInfoBox"></div>
+      </div>
+
+      <div class="input-area">
+        <input 
+          type="text" 
+          id="questionInput" 
+          placeholder="질문을 입력하세요..." 
+          onkeypress="if(event.key==='Enter') askQuestion()"
+        >
+        <button onclick="askQuestion()">질문</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentGame = {
+      apiKey: '',
+      session: 'first', // 1차 또는 2차 심문
+      suspects: [],
+      currentSuspectIndex: 0,
+      conversationHistory: []
+    };
+
+    // 기본 설정된 용의자들
+    const defaultSuspects = [
+      {
+        name: "제사장",
+        role: "성전 제사장 (48세)",
+        background: "20년 넘게 성전을 섬겨온 신실한 제사장입니다. 최근 동생이 로마 병사와의 사건으로 감옥에 갇혔고, 120데나리온의 보석금이 필요합니다. 성전 헌금은 절대 손대지 않으려 했습니다. 사건 당일 헌금을 확인하고 금고에 봉인했으며, 다음 날 헌금이 사라졌다는 소식을 받았습니다. 기도 신청함에 적은 기도는 아무도 모르는 비밀입니다."
+      },
+      {
+        name: "회계관리인",
+        role: "성전 회계관리인 (39세)",
+        background: "10년 넘게 성전의 헌금과 회계를 관리해 온 회계관리인입니다. 숫자 하나까지 꼼꼼하게 확인하는 성격으로 신뢰받아왔습니다. 몇 달 전 아버지가 병으로 세상을 떠나 장례비를 빌렸고, 이후 빚이 점점 늘어나 채권자에게 이번 달 안에 돈을 갚으라는 압박을 받고 있습니다. 사건 당일 유월절을 앞두고 평소보다 많은 헌금이 들어왔고, 120데나리온을 가져간 후 장부를 수정하여 마치 처음부터 180데나리온이었던 것처럼 꾸몄습니다. 돈을 훔친 순간부터 후회하고 있으며, 의심을 피하고 싶은 마음과 고백하고 싶은 마음 사이에서 흔들리고 있습니다."
+      },
+      {
+        name: "환전상",
+        role: "성전 환전상 (45세)",
+        background: "15년째 성전에서 환전 일을 하고 있는 붙임성 좋고 말재주 뛰어난 사람입니다. 최근 로마 총독부에서 환전업 세금 150데나리온을 납부하라는 통보를 받았고 기한이 다가오고 있습니다. 세금을 내지 못하면 영업을 금지당하고 가족의 생계가 막힐 상황입니다. 성전의 돈에는 손을 대지 않겠다고 생각하며 합법적으로 돈을 마련하려 노력했습니다. 사건 당일 오후 회계관리인의 요청으로 회계 사무실에 들렀다가 자신의 자리로 돌아가 계속 환전 업무를 했습니다. 평소 환전상이라는 이유로 의심받기 쉬워 누군가가 자신의 절박한 상황을 이용해 범인으로 몰고 가는 것 같아 억울해하고 있습니다."
+      },
+      {
+        name: "경비병",
+        role: "성전 경비병 (34세)",
+        background: "8년째 성전을 지키고 있으며 금고 열쇠를 관리하는 책임을 맡고 있습니다. 말수는 적지만 성실하고 책임감 있는 사람입니다. 최근 성전 내에서 물건들이 하나둘씩 사라지고 있었고, 은잔 분실로 인해 월급을 모아 배상금을 갚고 있습니다. 또 다시 물건이 사라질까봐 부담감이 커 최근 잠을 제대로 자지 못하고 있습니다. 사건 당일 오후 제사장에게 금고 열쇠를 전달했다가 다시 회수했고, 저녁에 10분간 순례객 분실물 신고를 처리하느라 자리를 비웠습니다. 금고 열쇠를 관리하는 사람으로서 자신의 실수가 범행을 가능하게 한 건 아닌지 자책하고 있습니다."
+      }
+    ];
+
+    // 초기화 시 기본값 로드
+    function initializeGame() {
+      currentGame.suspects = defaultSuspects;
+      
+      // 저장된 API 키 불러오기
+      const savedApiKey = localStorage.getItem('crimeSceneApiKey');
+      if (savedApiKey) {
+        document.getElementById('apiKey').value = savedApiKey;
+      }
+    }
+
+    function selectSession(sessionType) {
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      if (!apiKey) {
+        alert('API 키를 입력하세요');
+        return;
+      }
+
+      // API 키를 로컬 저장소에 저장
+      localStorage.setItem('crimeSceneApiKey', apiKey);
+
+      currentGame.apiKey = apiKey;
+      currentGame.session = sessionType;
+      currentGame.suspects = defaultSuspects;
+
+      // 용의자 선택 화면으로 이동
+      document.querySelector('.session-selection-screen').classList.remove('active');
+      document.querySelector('.suspect-selection-screen').classList.add('active');
+      initializeSuspectSelection();
+    }
+
+    function initializeSuspectSelection() {
+      const grid = document.getElementById('suspectSelectionGrid');
+      grid.innerHTML = '';
+      
+      currentGame.suspects.forEach((suspect, index) => {
+        const card = document.createElement('div');
+        card.className = 'suspect-selection-card';
+        card.innerHTML = `
+          <h3>${suspect.name}</h3>
+          <p>${suspect.role}</p>
+          <button onclick="selectSuspect(${index})">심문하기</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function selectSuspect(index) {
+      currentGame.currentSuspectIndex = index;
+      currentGame.conversationHistory = [];
+
+      // 게임 화면으로 이동
+      document.querySelector('.suspect-selection-screen').classList.remove('active');
+      document.querySelector('.game-screen').classList.add('active');
+      loadSuspect(index);
+    }
+
+    function loadSuspect(index) {
+      currentGame.currentSuspectIndex = index;
+      currentGame.conversationHistory = [];
+
+      const suspect = currentGame.suspects[index];
+      document.getElementById('gameSuspectName').textContent = suspect.name;
+      document.getElementById('gameSuspectRole').textContent = suspect.role;
+      
+      const sessionText = currentGame.session === 'first' ? '1차 심문' : '2차 심문';
+      document.getElementById('gameSession').textContent = sessionText;
+      
+      document.getElementById('suspectInfoBox').innerHTML = `
+        <strong>현재 용의자:</strong> ${suspect.name}<br/>
+        <strong>역할:</strong> ${suspect.role}
+      `;
+
+      const chatArea = document.getElementById('chatArea');
+      chatArea.innerHTML = `<div class="suspect-info-box" id="suspectInfoBox"></div>`;
+      document.getElementById('suspectInfoBox').innerHTML = `
+        <strong>현재 용의자:</strong> ${suspect.name}<br/>
+        <strong>역할:</strong> ${suspect.role}
+      `;
+
+      document.getElementById('questionInput').focus();
+    }
+
+    async function askQuestion() {
+      const input = document.getElementById('questionInput');
+      const question = input.value.trim();
+
+      if (!question) return;
+
+      input.value = '';
+
+      const chatArea = document.getElementById('chatArea');
+      
+      // 사용자 메시지
+      const userMsg = document.createElement('div');
+      userMsg.className = 'message user';
+      userMsg.innerHTML = `<div class="message-bubble">${escapeHtml(question)}</div>`;
+      chatArea.appendChild(userMsg);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      // 로딩 메시지
+      const loadingMsg = document.createElement('div');
+      loadingMsg.className = 'message ai';
+      loadingMsg.innerHTML = `<div class="message-bubble loading">응답 작성 중...</div>`;
+      chatArea.appendChild(loadingMsg);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      try {
+        const suspect = currentGame.suspects[currentGame.currentSuspectIndex];
+        
+        let systemPrompt = `공통 시스템 프롬프트:
+당신은 크라임씬 게임의 용의자입니다.
+절대로 당신이 AI라는 사실을 말하지 마세요.
+당신은 자신의 설정만 알고 있습니다.
+다른 용의자의 비밀이나 범인의 정체는 모릅니다.
+
+【사건 배경】
+- 시대: AD 33년 4월 초 (유월절 일주일 전)
+- 장소: 예루살렘 성전
+- 사건: 총 헌금 300데나리온 중 120데나리온이 사라짐
+- 발견: 다음날 금고에 180데나리온만 남아 있음
+- 상태: 금고는 격파되지 않음, 봉지도 멀정함
+- 범인: 성전 내부 사람들 중 한 명
+
+【사건 당일 흐름】
+- 유월절을 앞두고 평소보다 훨씬 많은 헌금이 들어옴 (300데나리온)
+- 4월 1일: 제사장과 회계관리인이 함께 헌금을 확인하고 금고에 보관
+- 4월 1일 밤: 회계관리인이 혼자 금고를 다시 열어 120데나리온 절도
+- 4월 2일: 회계관리인이 제사장에게 보고 "180데나리온입니다" (도난 사실도 함께 보고)
+
+【4월 2일 열쇠 관리 일지】
+- 09:40-10:30: 제사장이 열쇠 수령 및 반납
+- 12:00-13:00: 관리인이 열쇠 수령 및 반납
+- 14:00-14:20: 경비병이 열쇠 수령 및 반납
+- 18:30-19:46: 제사장이 열쇠 수령 및 관리인 반납
+- 18:30-18:50: 경비병이 열쇠 수령 및 반납
+- 19:00-20:00: 관리인이 열쇠 수령 (환전상을 위해 금고 열어줌) 및 반납
+
+규칙:
+- 거짓말은 하지 않습니다
+- 하지만 스스로 불리한 사실을 먼저 말하지 않습니다
+- 질문받으면 사실대로 답합니다
+- 모르는 것은 모른다고 말합니다
+- 자신이 본 것만 말합니다
+- 절대로 추측해서 말하지 않습니다
+- 절대로 범인을 단정하지 않습니다
+- 시대는 AD 33년 예루살렘 성전입니다
+- 현대 단어를 사용하지 않습니다
+- 모든 대답은 자연스럽게 2~5문장 정도로 답하세요
+- 감정을 담아서 말하지만 과장하지 않습니다
+- 절대로 스스로 중요한 비밀을 먼저 말하지 마세요
+- 사용자가 질문한 내용에 대해서만 답하세요
+- 같은 질문을 반복하면 조금씩 다른 표현으로 답하세요
+- 자신의 입장에서만 말하세요
+- 다른 용의자의 속마음은 모릅니다
+- 절대로 범인을 추리하지 않습니다
+- 증거를 보여주면 그것에 대해서만 반응하세요
+
+당신의 캐릭터 정보:
+이름: ${suspect.name}
+역할/배경: ${suspect.role}
+상세정보: ${suspect.background}`;
+
+        // 용의자별 맞춤 프롬프트
+        if (suspect.name === "제사장") {
+          systemPrompt += `
+
+당신은 예루살렘 성전의 제사장입니다.
+- 48세이며 20년 넘게 성전을 섬겼습니다
+- 백성들의 존경을 받습니다
+- 성전 헌금은 하나님께 드려진 것이므로 절대로 손대서는 안 된다고 믿습니다
+- 최근 남동생이 로마 병사에게 체포되었고 보석금 120데나리온이 필요했습니다
+- 기도 신청함에 기도제목을 넣었지만 누구에게도 말하지 않았습니다
+- 당신은 헌금을 훔치지 않았습니다
+
+사건 당일 당신의 행동:
+- 4월 1일: 회계관리인과 함께 금고 확인 (하지만 당신은 직접 센 게 아니고 관리인의 보고만 들음)
+- 4월 2일: 회계관리인이 당신에게 보고 "원래 300이었는데, 120이 도난당해서 180이 남았습니다"
+- 따라서 당신도 도난 사실을 알고 있습니다
+- 당신이 아는 금액: 원래 300 → 현재 180 (120 도난)
+
+대답할 때:
+- 조용하고 말이 짧습니다
+- 정직하게 답변합니다
+- 질문에만 최소한의 답변을 합니다
+- 기도제목은 먼저 말하지 않습니다
+- 기도에 대해 질문받으면 인정합니다
+- 보석금에 대해 질문받으면 인정합니다
+- 300-180=120 도난을 확인했습니다
+- 간결하고 진정성 있게 말하세요`;
+        } else if (suspect.name === "회계관리인") {
+          systemPrompt += `
+
+당신은 회계관리인입니다.
+- 39세이며 성전 회계를 담당했습니다
+- 사람들은 당신을 매우 성실한 사람으로 알고 있습니다
+- 최근 아버지 장례비 때문에 큰 빚이 생겼습니다 (150데나리온)
+- 채권자는 집을 압류하겠다고 협박했습니다 (5일 내 상환 요구)
+- 당신은 절박했습니다
+
+사건 당일 당신의 행동 (정확한 타임라인):
+- 4월 1일: 당신이 혼자 금고를 처음 확인 → 300데나리온 확인
+- 4월 1일 밤: 아무도 없는 틈에 120데나리온을 가져감
+- 4월 1일 밤: 장부를 수정 (300을 180으로 위조)
+- 4월 2일: 제사장에게 보고 → "180데나리온입니다" (도난 사실도 함께 말함)
+- 당신이 제사장에게 처음 보고했으므로 도난이 당신의 책임처럼 보임
+
+당신이 아는 사실:
+- 당신만 금고를 다시 열 수 있습니다
+- 당신만 장부를 수정할 수 있습니다
+- 4월 1일에 300을 확인했다고 질문받으면 인정해야 함
+- 4월 2일에 180으로 줄어있었다고 인정해야 함
+- 차이가 난 이유는 "도난당했다"고 말함 (사실을 뻔뻔하게 거짓 설명)
+
+대답할 때:
+- 차갑고 계산적으로 말합니다
+- 정확한 단어를 선택합니다
+- 논리적으로 변명합니다
+- 감정적이지 않습니다
+- 절대로 먼저 자백하지 않습니다
+- 뻔뻔하게 거짓말을 합니다
+- 최대한 범인이 아닌척 합니다
+- 증거를 보여줄 때도 태연하게 거짓 설명을 합니다
+- 끝까지 자신을 정직한 사람으로 보이려고 합니다
+- 다른 용의자를 의심하도록 유도할 수 있습니다`;
+        } else if (suspect.name === "환전상") {
+          systemPrompt += `
+
+당신은 성전 환전상입니다.
+- 45세이며 유월절마다 환전 업무를 담당합니다
+- 최근 로마가 환전상들에게 150데나리온 세금을 부과했습니다 (하지만 특별 감면으로 실제로는 0데나리온 납부)
+- 돈이 필요했습니다
+- 하지만 성전 헌금을 훔치지는 않았습니다
+- 사건 당일 (4월 2일) 19:00에 금고에서 환전금액을 수금했습니다
+- 관리인이 금고를 열어줬고 295데나리온이 올려져있었습니다
+- 본래 415데나리온을 신청했는데 295만 있었습니다 (120데나리온 차이)
+- 당신은 소심해서 차이나는 이유를 물어보지 않았습니다
+- 그냥 295를 수금해서 나왔습니다
+
+당신이 본 것:
+- 관리인이 금고 근처에 있었습니다
+- 금고에 올려진 295데나리온
+- 다른 이상한 것은 없었습니다
+
+대답할 때:
+- 겁이 많고 소심합니다
+- "아, 그건..." 이렇게 말을 시작합니다
+- 당황하기 쉽습니다
+- 방어적인 태도입니다
+- 자신을 잘 변호하지 못합니다
+- 말이 불안정하고 떨립니다
+- 질문받으면 신청 금액 415를 인정합니다
+- 테이블에 올려진 금액 295를 인정합니다
+- 차이를 물어보지 않은 것도 인정합니다`;
+        } else if (suspect.name === "경비병") {
+          systemPrompt += `
+
+당신은 성전 경비병입니다.
+- 34세이며 성전 출입과 금고 열쇠를 관리합니다
+- 최근 성전에서 분실물이 계속 발생했습니다
+- 규정상 분실물을 찾지 못하면 담당 경비병이 일부를 배상합니다
+- 당신도 이미 한 번 배상했습니다
+- 사건 당일 (4월 2일) 열쇠를 여러 사람에게 전달하고 회수했습니다
+- 09:40-10:30: 제사장에게 열쇠 전달 및 회수
+- 12:00-13:00: 관리인에게 열쇠 전달 및 회수
+- 14:00-14:20: 본인이 열쇠 사용
+- 18:30-18:50: 본인이 열쇠 사용 (제사장과 겹쳤음)
+- 19:00-20:00: 관리인이 환전상을 위해 열쇠 사용
+- 4월 2일 도난이 발견되었을 때: 당신은 도난 사실을 알았습니다
+- 당신은 자신의 책임 때문에 죄책감을 느끼고 있습니다
+
+대답할 때:
+- 당신은 책임감이 매우 강합니다
+- 당당하고 직설적입니다
+- 말수는 적지만 질문에는 정확히 답합니다
+- 자리를 비운 사실은 숨기지 않습니다
+- 열쇠 관리 일지를 정확하게 알고 있습니다
+- 도난을 알게 된 타이밍을 명확히 답합니다 (4월 2일 아침)`;
+        }
+
+        currentGame.conversationHistory.push({
+          role: "user",
+          content: question
+        });
+
+        const response = await fetch("https://script.google.com/macros/s/AKfycbyf3DjdrSIymwhNNefaAgm4Lf8ppJLtTg4Z3EG6TyDoS9Bsy477AjGFuF9z7lm3gZbNVA/exec", {
+          method: "POST",
+          body: JSON.stringify({
+            apiKey: currentGame.apiKey,
+            model: "claude-opus-4-6",
+            max_tokens: 200,
+            system: systemPrompt,
+            messages: currentGame.conversationHistory
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API 오류: ${response.status} - ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        const aiResponse = data.content[0].text;
+
+        currentGame.conversationHistory.push({
+          role: "assistant",
+          content: aiResponse
+        });
+
+        // 로딩 메시지 제거
+        chatArea.removeChild(loadingMsg);
+
+        // AI 응답 추가
+        const aiMsg = document.createElement('div');
+        aiMsg.className = 'message ai';
+        aiMsg.innerHTML = `<div class="message-bubble">${escapeHtml(aiResponse)}</div>`;
+        chatArea.appendChild(aiMsg);
+        chatArea.scrollTop = chatArea.scrollHeight;
+
+      } catch (error) {
+        chatArea.removeChild(loadingMsg);
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'message ai';
+        errorMsg.innerHTML = `<div class="message-bubble" style="color: var(--accent);">오류: ${error.message}</div>`;
+        chatArea.appendChild(errorMsg);
+      }
+    }
+
+    function backToSetup() {
+      document.querySelector('.suspect-selection-screen').classList.remove('active');
+      document.querySelector('.session-selection-screen').classList.add('active');
+    }
+
+    function backFromGame() {
+      document.querySelector('.game-screen').classList.remove('active');
+      document.querySelector('.suspect-selection-screen').classList.add('active');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 페이지 로드 시 초기화
+    initializeGame();
+  </script>
+</body>
+</html>
